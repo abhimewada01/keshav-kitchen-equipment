@@ -1,0 +1,27 @@
+{
+  "name": "keshav-kitchen-equipment",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test",
+    "worker:dev": "wrangler dev",
+    "worker:deploy": "wrangler deploy",
+    "admin:hash": "node scripts/create-admin-hash.mjs"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1"
+    }
+  },
+  "devDependencies": {
+    "vite": "^6.1.0",
+    "wrangler": "^4.0.0"
+  }
+}

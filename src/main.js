@@ -1,0 +1,458 @@
+const $=id=>document.getElementById(id);
+const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/+$/,'');
+let entries=[];
+let lastSync='';
+let report={items:[],mo:[]};
+let currentUser=null;
+let session=null;
+let editingId='';
+
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+$('date').value=today();
+$('month').value=today().slice(0,7);
+
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const num=n=>(Math.round(n*1000)/1000+0).toLocaleString('en-IN');
+const key=e=>e.mat.toLowerCase()+'|'+e.unit;
+const names={in:'Purchase',out:'Used',open:'Old Stock'};
+const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const all=()=>[...entries].sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)||(a.at||0)-(b.at||0));
+
+function replaceEntries(list){
+  entries=(list||[]).filter(e=>e&&e.date&&e.mat).map(e=>({
+    id:String(e.id||genId()),
+    date:String(e.date).slice(0,10),
+    type:e.type==='in'||e.type==='open'?e.type:'out',
+    mat:String(e.mat),
+    unit:String(e.unit||''),
+    qty:Number(e.qty)||0,
+    rate:e.type==='out'?0:(Number(e.rate)||0),
+    who:String(e.who||''),
+    at:Number(e.at)||0
+  }));
+  render();
+}
+
+function legacyEntries(){
+  const serialized=localStorage.getItem('factory-stock');
+  if(!serialized)return [];
+  let raw;
+  try{raw=JSON.parse(serialized)}catch(e){throw new Error('Old browser entries could not be read; keep this browser data and check it before clearing storage.')}
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Old browser entries have an unexpected format.');
+  return Object.entries(raw).flatMap(([path,value])=>{
+    const match=path.match(/^months\/\d{4}-\d{2}\/entries\/(.+)$/);
+    if(!match||!value||typeof value!=='object'||!value.date||!value.mat)return [];
+    return [{...value,id:match[1]}];
+  });
+}
+
+function say(t,isErr){
+  $('msg').textContent=t||'';
+  $('msg').className=isErr?'err':'';
+}
+function setBadge(mode,text){
+  const b=$('sheetBadge');
+  b.className='badge'+(mode?' '+mode:'');
+  b.textContent=text;
+}
+function updateSheetUI(){
+  $('sheetBadge').hidden=!currentUser;
+  $('syncTop').hidden=!currentUser;
+  try{$('importLegacy').hidden=!legacyEntries().length}
+  catch(error){$('importLegacy').hidden=true;say(error.message,true)}
+  $('sheetMeta').textContent=lastSync?'Last refreshed: '+lastSync+' ('+all().length+' entries loaded).':all().length+' shared entries loaded.';
+}
+
+async function apiRequest(path,options={}){
+  if(!API_BASE)throw new Error('Backend is not configured. Set VITE_API_BASE_URL and rebuild.');
+  const headers=new Headers(options.headers||{});
+  if(options.body)headers.set('Content-Type','application/json');
+  if(session){
+    headers.set('Authorization','Bearer '+session.token);
+    headers.set('X-CSRF-Token',session.csrfToken);
+  }
+  const res=await fetch(API_BASE+path,{...options,headers,mode:'cors',credentials:'omit'});
+  const data=await res.json().catch(()=>({}));
+  if(res.status===401&&path!=='/api/auth/logout'){
+    clearSession();
+    entries=[];
+    showLogin('Session expired. Please sign in again.');
+  }
+  if(!res.ok||data.ok===false)throw new Error(data.error||'Request failed (HTTP '+res.status+')');
+  return data;
+}
+
+async function syncFromSheet(silent){
+  setBadge('syncing','Syncing…');
+  if(!silent)say('Refreshing shared data…');
+  try{
+    const res=await apiRequest('/api/entries');
+    replaceEntries(res.entries||[]);
+    lastSync=new Date().toLocaleTimeString('en-IN');
+    updateSheetUI();
+    setBadge('ok','Live Data');
+    if(!silent)say('Loaded '+all().length+' shared entries.');
+    else say('');
+  }catch(err){
+    setBadge('err','Sync Error');
+    say('Could not load shared data: '+err.message,true);
+  }
+}
+
+function row(body,cells){
+  const tr=$(body).insertRow();
+  cells.forEach(c=>{const td=tr.insertCell();c instanceof Node?td.append(c):td.textContent=c});
+  return tr;
+}
+function delBtn(e){
+  const b=document.createElement('button');
+  b.textContent='Delete';
+  b.onclick=async()=>{
+    if(b.textContent==='Delete'){b.textContent='Confirm?';return}
+    b.disabled=true;
+    try{
+      const res=await apiRequest('/api/entries/'+encodeURIComponent(e.id),{method:'DELETE'});
+      replaceEntries(res.entries||[]);
+      lastSync=new Date().toLocaleTimeString('en-IN');
+      updateSheetUI();
+      say('Deleted: '+e.mat);
+    }catch(err){
+      b.disabled=false;
+      b.textContent='Delete';
+      say('Delete failed: '+err.message,true);
+    }
+  };
+  return b;
+}
+
+function editBtn(e){
+  const b=document.createElement('button');
+  b.className='sec';
+  b.textContent='Edit';
+  b.onclick=()=>{
+    editingId=e.id;
+    $('date').value=e.date;
+    $('type').value=e.type;
+    $('mat').value=e.mat;
+    $('unit').value=[...$('unit').options].some(o=>o.value===e.unit)?e.unit:'';
+    $('other').value=$('unit').value?'':e.unit;
+    $('qty').value=e.qty;
+    $('rate').value=e.rate||'';
+    $('who').value=e.who;
+    $('save').textContent='Update Entry';
+    $('cancelEdit').hidden=false;
+    fields();
+    location.hash='#add';
+    say('Editing '+e.mat+'.');
+  };
+  return b;
+}
+
+function actionCell(e){
+  const wrap=document.createElement('div');
+  wrap.className='btn-row';
+  wrap.append(editBtn(e),delBtn(e));
+  return wrap;
+}
+
+function render(){
+  const m=$('month').value,t=today(),list=all(),s={},mo={};
+  for(const e of list){
+    const k=key(e),x=s[k]||(s[k]={mat:e.mat,unit:e.unit,q:0,v:0,in:0,before:0,now:0,nc:0});
+    let c=0;
+    if(e.type==='out'){c=x.q>0?e.qty*x.v/x.q:0;x.q-=e.qty;x.v-=c;if(e.date===t){x.now+=e.qty;x.nc+=c}else x.before+=e.qty}
+    else{c=e.qty*e.rate;x.q+=e.qty;x.v+=c;x.in+=e.qty;x.last=e.rate;if(e.type==='in'){x.pq=(x.pq||0)+e.qty;x.pa=(x.pa||0)+c}}
+    e.cost=c;
+    if(e.date.slice(0,7)<=m){
+      const y=mo[k]||(mo[k]={mat:e.mat,unit:e.unit,open:0,in:0,out:0,end:0,pc:0,uc:0}),sign=e.type==='out'?-1:1;
+      y.end+=sign*e.qty;
+      if(!e.date.startsWith(m)||e.type==='open')y.open+=sign*e.qty;
+      else if(e.type==='in'){y.in+=e.qty;y.pc+=c}else{y.out+=e.qty;y.uc+=c}
+    }
+  }
+  ['stock','tl','log','sum','pl'].forEach(i=>$(i).textContent='');
+  const items=Object.values(s),f=$('find').value.trim().toLowerCase();
+  report={items,mo:Object.values(mo)};
+  $('ci').textContent=items.length;
+  $('cv').textContent=money(items.reduce((a,x)=>a+x.v,0));
+  $('ct').textContent=money(items.reduce((a,x)=>a+x.nc,0));
+  for(const x of items.filter(x=>x.mat.toLowerCase().includes(f))){
+    const tr=row('stock',[x.mat,num(x.in)+' '+x.unit,num(x.before),num(x.now),num(x.q)+' '+x.unit+(x.q<=0?' (out of stock)':''),money(x.v)]);
+    if(x.q<=0)tr.cells[4].className='low';
+  }
+  for(const x of items)row('pl',[x.mat,x.last?money(x.last)+' / '+x.unit:'-',num(x.pq||0)+' '+x.unit,money(x.pa||0),num(x.before+x.now)+' '+x.unit,num(x.q)+' '+x.unit]);
+  for(const e of list.filter(e=>e.type==='out'&&e.date===t))row('tl',[e.mat,num(e.qty)+' '+e.unit,money(e.cost),e.who,actionCell(e)]);
+  for(const e of [...list].reverse())row('log',[e.date,e.mat,names[e.type],num(e.qty)+' '+e.unit,money(e.cost),e.who,actionCell(e)]);
+  let p=0,u=0;
+  for(const y of Object.values(mo)){p+=y.pc;u+=y.uc;row('sum',[y.mat+' ('+y.unit+')',num(y.open),num(y.in),num(y.out),num(y.end),money(y.pc),money(y.uc)])}
+  $('tp').textContent=money(p);
+  $('tu').textContent=money(u);
+  $('mats').replaceChildren(...[...new Set(list.map(e=>e.mat))].map(n=>new Option(n)));
+}
+
+const AUTH_KEY='kke-auth-session';
+const allowedPages=()=>['home','purchase','add','today','history','monthly','sheet'];
+
+function route(){
+  const pages=allowedPages();
+  let v=location.hash.slice(1);
+  if(!pages.includes(v))v=pages[0]||'home';
+  document.querySelectorAll('section').forEach(x=>x.hidden=x.id!=='s-'+v);
+  document.querySelectorAll('nav a').forEach(a=>{
+    const p=a.hash.slice(1);
+    a.hidden=!pages.includes(p);
+    if(p===v){a.setAttribute('aria-current','page');if(a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+    else a.removeAttribute('aria-current');
+  });
+}
+addEventListener('hashchange',route);
+
+// 3-dot dropdown menu toggle
+const setMenuOpen=open=>{
+  if(!$('topMenu')||!$('menuBtn'))return;
+  $('topMenu').hidden=!open;
+  $('menuBtn').setAttribute('aria-expanded',open?'true':'false');
+};
+$('menuBtn').onclick=ev=>{ev.stopPropagation();setMenuOpen($('topMenu').hidden)};
+$('topMenu').onclick=ev=>{
+  if(ev.target.closest('a,button'))setMenuOpen(false);
+};
+document.addEventListener('click',ev=>{
+  if(!$('menuWrap').contains(ev.target))setMenuOpen(false);
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape')setMenuOpen(false);
+});
+
+const fields=()=>{$('ow').hidden=!!$('unit').value;$('rw').hidden=$('type').value==='out'};
+$('type').onchange=$('unit').onchange=fields;fields();
+
+const place=()=>{
+  const h=location.hash;
+  if(h!=='#purchase'&&h!=='#add')return;
+  const p=h==='#purchase';
+  $(p?'s-purchase':'s-add').insertBefore($('form'),p?$('pw'):null);
+  if(!editingId)$('type').value=p?'in':'out';
+  fields();
+};
+addEventListener('hashchange',place);place();
+
+$('month').onchange=$('find').oninput=render;
+$('mat').onchange=()=>{
+  const e=all().find(e=>e.mat.toLowerCase()===$('mat').value.trim().toLowerCase());
+  if(!e)return;
+  const u=$('unit');
+  u.value=[...u.options].some(o=>o.value===e.unit)?e.unit:'';
+  $('other').value=u.value?'':e.unit;
+  fields();
+};
+
+$('save').onclick=async()=>{
+  const type=$('type').value;
+  const e={
+    id:editingId||genId(),
+    date:$('date').value,
+    type,
+    mat:$('mat').value.trim(),
+    unit:$('unit').value||$('other').value.trim().toLowerCase(),
+    qty:+$('qty').value,
+    rate:type==='out'?0:+$('rate').value,
+    who:$('who').value.trim(),
+    at:Date.now()
+  };
+  if(!e.date||!e.mat||!e.unit||!(e.qty>0)||(type!=='out'&&!(e.rate>0)))return say('Fill date, item, unit and quantity. Price is needed for Purchase and Old Stock.',true);
+  if(type==='out'){
+    const same=all().filter(x=>key(x)===key(e)&&x.id!==editingId);
+    const sum=a=>a.reduce((n,x)=>n+(x.type==='out'?-x.qty:x.qty),0);
+    const have=Math.min(sum(same),sum(same.filter(x=>x.date<=e.date)));
+    if(e.qty>have+1e-9)return say('Not enough stock. Available on this date: '+num(Math.max(have,0))+' '+e.unit,true);
+  }
+  $('save').disabled=true;
+  try{
+    setBadge('syncing',editingId?'Updating…':'Saving…');
+    const path=editingId?'/api/entries/'+encodeURIComponent(editingId):'/api/entries';
+    const res=await apiRequest(path,{method:editingId?'PUT':'POST',body:JSON.stringify(e)});
+    replaceEntries(res.entries||[]);
+    lastSync=new Date().toLocaleTimeString('en-IN');
+    updateSheetUI();
+    setBadge('ok','Live Data');
+    say((editingId?'Updated: ':'Saved: ')+e.mat+', '+num(e.qty)+' '+e.unit);
+    editingId='';
+    $('save').textContent='Save Entry';
+    $('cancelEdit').hidden=true;
+    $('qty').value=$('rate').value='';
+  }catch(err){
+    setBadge('err','Sync Error');
+    say('Could not save: '+err.message,true);
+  }
+  $('save').disabled=false;
+};
+
+$('syncSheet').onclick=$('syncTop').onclick=()=>syncFromSheet(false);
+
+$('importLegacy').onclick=async()=>{
+  let saved;
+  try{saved=legacyEntries()}
+  catch(error){return say(error.message,true)}
+  if(!saved.length)return;
+  if(!confirm('Import '+saved.length+' locally saved entries into the shared Google Sheet? Entries with existing IDs will be skipped.'))return;
+  $('importLegacy').disabled=true;
+  try{
+    const result=await apiRequest('/api/entries/import',{method:'POST',body:JSON.stringify({entries:saved})});
+    replaceEntries(result.entries||[]);
+    let cacheCleared=true;
+    try{localStorage.removeItem('factory-stock')}catch(e){cacheCleared=false}
+    updateSheetUI();
+    say('Imported '+result.added+' old local entries; '+result.skipped+' duplicate entries were skipped.'
+      +(cacheCleared?'':' The old browser cache could not be cleared.'));
+  }catch(error){
+    say('Local entry import failed: '+error.message,true);
+  }finally{
+    $('importLegacy').disabled=false;
+  }
+};
+
+$('cancelEdit').onclick=()=>{
+  editingId='';
+  $('save').textContent='Save Entry';
+  $('cancelEdit').hidden=true;
+  $('date').value=today();
+  $('type').value='out';
+  $('mat').value='';
+  $('unit').value='kg';
+  $('other').value='';
+  $('qty').value='';
+  $('rate').value='';
+  fields();
+  say('Edit cancelled.');
+};
+
+{
+  $('xl').hidden=false;
+  $('xl').onclick=async()=>{
+    $('xl').disabled=true;
+    try{
+      const {default:ExcelJS}=await import('exceljs');
+      const wb=new ExcelJS.Workbook();
+      const add=(name,rows)=>wb.addWorksheet(name).addRows(rows);
+      const r2=n=>Math.round(n*100)/100;
+      add('Stock',[['Item','Unit','Total Received','Used Before','Used Today','Remaining','Value Rs'],...report.items.map(x=>[x.mat,x.unit,x.in,x.before,x.now,r2(x.q),r2(x.v)])]);
+      add('Entries',[['Date','Item','Type','Quantity','Unit','Amount Rs','By'],...all().map(e=>[e.date,e.mat,names[e.type],e.qty,e.unit,r2(e.cost||0),e.who])]);
+      add('Monthly '+$('month').value,[['Item','Unit','Opening','Purchased','Used','Closing','Purchase Rs','Used Rs'],...report.mo.map(y=>[y.mat,y.unit,y.open,y.in,y.out,r2(y.end),r2(y.pc),r2(y.uc)])]);
+      const data=await wb.xlsx.writeBuffer();
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      a.download='factory-stock-'+today()+'.xlsx';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    }catch(error){say('Excel file was not downloaded: '+error.message,true)}
+    $('xl').disabled=false;
+  };
+}
+
+function saveSession(data){
+  session=data;
+  sessionStorage.setItem(AUTH_KEY,JSON.stringify(data));
+}
+function clearSession(){
+  session=null;
+  sessionStorage.removeItem(AUTH_KEY);
+}
+function showLogin(errMsg){
+  currentUser=null;
+  $('appShell').hidden=true;
+  $('loginScreen').hidden=false;
+  $('loginErr').hidden=!errMsg;
+  $('loginErr').textContent=errMsg||'';
+  $('loginPass').value='';
+}
+function applyRoleUI(){
+  $('userPill').hidden=false;
+  $('userName').textContent=currentUser.name;
+  $('userRole').textContent='ADMIN';
+  $('sheetBadge').hidden=false;
+  $('syncTop').hidden=false;
+  if($('xl'))$('xl').hidden=false;
+  if(!$('who').value)$('who').value=currentUser.name;
+  route();
+  place();
+  render();
+}
+function enterApp(user){
+  currentUser=user;
+  $('loginScreen').hidden=true;
+  $('appShell').hidden=false;
+  $('loginErr').hidden=true;
+  $('save').disabled=false;
+  updateSheetUI();
+  applyRoleUI();
+  syncFromSheet(true);
+}
+async function authenticate(username,password){
+  if(!API_BASE)return {ok:false,error:'Backend is not configured. See README.txt for setup.'};
+  try{
+    const res=await fetch(API_BASE+'/api/auth/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      mode:'cors',
+      credentials:'omit',
+      body:JSON.stringify({username,password})
+    });
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.ok)throw new Error(data.error||'Invalid username or password.');
+    return data;
+  }catch(err){
+    return {ok:false,error:err.message||'Login failed. Check the backend configuration.'};
+  }
+}
+
+$('togglePw').onclick=()=>{
+  const show=$('loginPass').type==='password';
+  $('loginPass').type=show?'text':'password';
+  $('togglePw').textContent=show?'Hide':'Show';
+};
+$('loginForm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const username=$('loginUser').value.trim();
+  const password=$('loginPass').value;
+  $('loginBtn').disabled=true;
+  $('loginBtn').textContent='Signing in…';
+  $('loginErr').hidden=true;
+  const res=await authenticate(username,password);
+  $('loginBtn').disabled=false;
+  $('loginBtn').textContent='Sign In';
+  if(!res||!res.ok){
+    $('loginErr').textContent=(res&&res.error)||'Invalid username or password.';
+    $('loginErr').hidden=false;
+    return;
+  }
+  saveSession({user:res.user,token:res.token,csrfToken:res.csrfToken,expiresAt:res.expiresAt});
+  enterApp(res.user);
+};
+async function logout(){
+  let revokeError='';
+  if(session){
+    try{await apiRequest('/api/auth/logout',{method:'POST',body:'{}'})}
+    catch(error){revokeError='Server could not confirm session revocation; it will expire automatically.'}
+  }
+  clearSession();
+  entries=[];
+  $('loginUser').value='';
+  showLogin(revokeError);
+}
+$('logoutBtn').onclick=logout;
+
+// Initialize auth session
+(async()=>{
+  if(!API_BASE){showLogin('Backend is not configured. See README.txt for setup.');return}
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||'null');
+    if(!saved||!saved.token||!saved.csrfToken){showLogin('');return}
+    session=saved;
+    const res=await apiRequest('/api/auth/session');
+    enterApp(res.user);
+  }catch(e){
+    clearSession();
+    showLogin('Session expired. Please sign in again.');
+  }
+})();

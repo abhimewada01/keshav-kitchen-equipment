@@ -1,4 +1,11 @@
-.vercel
-node_modules
+.vercel/
+node_modules/
+dist/
 .env
 .env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+*.pem
+service-account*.json
