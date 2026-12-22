@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Keshav Kitchen Equipment — Factory Material Stock</title>
+<link rel="icon" type="image/png" href="logo-mark.png">
+<link rel="apple-touch-icon" href="logo.jpg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="KKE Stock">
+<meta name="format-detection" content="telephone=no">
+<style>
+:root{
+  --bg:#ffffff;
+  --surface:#f8fafc;
+  --card:#ffffff;
+  --ink:#111827;
+  --mute:#64748b;
+  --line:#e2e8f0;
+  --act:#c81e1e;
+  --act-hover:#a31616;
+  --act-soft:#fef2f2;
+  --on:#ffffff;
+  --low:#b91c1c;
+  --ok:#15803d;
+  --ok-bg:#f0fdf4;
+  --ok-line:#bbf7d0;
+  --warn:#92400e;
+  --warn-bg:#fffbeb;
+  --warn-line:#fde68a;
+  color-scheme:light;
+  box-sizing:border-box;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+main{max-width:1020px;margin:auto}
+.site-header{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(255,255,255,.96);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  border-top:3px solid var(--act);
+  padding-top:max(10px,env(safe-area-inset-top,0px));
+  margin:0 calc(max(16px,env(safe-area-inset-left,0px)) * -1) 6px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+header.top{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-width:0;flex:1}
+.brand img.logo{height:54px;width:auto;display:block;object-fit:contain;flex-shrink:0}
+.brand-text{display:flex;flex-direction:column;line-height:1.18;min-width:0}
+.brand-name{margin:0;font-size:21px;font-weight:800;letter-spacing:-0.015em;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:11px;font-weight:700;color:var(--act);letter-spacing:.05em;text-transform:uppercase;margin-top:2px;white-space:nowrap}
+h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-0.01em;color:var(--ink)}
+h2{font-size:17px;font-weight:700;margin:20px 0 10px;color:var(--ink)}
+.menu-wrap{position:relative;flex-shrink:0}
+.menu-btn{
+  width:42px;
+  height:42px;
+  min-height:42px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--card);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:10px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+  cursor:pointer;
+}
+.menu-btn:hover:not(:disabled){background:var(--surface);border-color:#cbd5e1}
+.menu-btn[aria-expanded="true"]{background:var(--act-soft);color:var(--act);border-color:#fecaca}
+.top-menu{
+  position:absolute;
+  top:calc(100% + 8px);
+  right:0;
+  min-width:230px;
+  max-width:calc(100vw - 28px);
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:8px;
+  box-shadow:0 12px 32px rgba(15,23,42,.14);
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  z-index:50;
+}
+.menu-user{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:8px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink);
+}
+.menu-user .role-tag{color:var(--act);font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.05em}
+.menu-sep{height:1px;background:var(--line);margin:4px 2px}
+.top-menu .badge{
+  width:100%;
+  min-height:40px;
+  border-radius:8px;
+  padding:8px 10px;
+  font-size:13px;
+  justify-content:flex-start;
+}
+.top-menu button{
+  width:100%;
+  min-height:40px;
+  padding:8px 10px!important;
+  font-size:13px!important;
+  border-radius:8px;
+  text-align:left;
+  justify-content:flex-start;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  box-shadow:none;
+}
+.top-menu button.sec{border:1px solid transparent;background:transparent}
+.top-menu button.sec:hover:not(:disabled){background:var(--surface);border-color:var(--line)}
+.top-menu button.danger{border:1px solid transparent;background:transparent;color:var(--low);font-weight:700}
+.top-menu button.danger:hover:not(:disabled){background:#fef2f2;border-color:#fecaca}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--surface);color:var(--mute);min-height:32px}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#94a3b8;flex-shrink:0}
+.badge.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+.badge.ok::before{background:#16a34a}
+.badge.syncing{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.badge.syncing::before{background:#d97706}
+.badge.err{background:#fef2f2;border-color:#fecaca;color:var(--low)}
+.badge.err::before{background:#dc2626}
+nav{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-top:2px;gap:4px;padding-bottom:6px;background:transparent}
+nav a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px 14px;
+  min-height:38px;
+  color:var(--mute);
+  text-decoration:none;
+  white-space:nowrap;
+  font-weight:600;
+  font-size:14px;
+  border-radius:8px;
+  border:1px solid transparent;
+  transition:color .15s,background .15s,border-color .15s;
+}
+nav a:hover{color:var(--ink);background:var(--surface)}
+nav a[aria-current]{color:var(--on);background:var(--act);border-color:var(--act);box-shadow:0 2px 6px rgba(200,30,30,.22)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+label input,label select{margin-top:5px}
+b.n{display:block;font-size:24px;font-weight:800;color:var(--ink);margin-top:4px;letter-spacing:-0.01em}
+input,select,button{
+  width:100%;
+  font:inherit;
+  min-height:44px;
+  padding:9px 12px;
+  background:var(--card);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:8px;
+  -webkit-appearance:none;
+  appearance:none;
+}
+input[type="checkbox"]{-webkit-appearance:checkbox;appearance:checkbox;min-height:18px;width:18px;height:18px;accent-color:var(--act)}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 10px center;
+  padding-right:34px;
+}
+input:focus,select:focus{outline:2px solid rgba(200,30,30,.25);outline-offset:0;border-color:var(--act)}
+button{
+  background:var(--act);
+  color:var(--on);
+  border:0;
+  font-weight:700;
+  cursor:pointer;
+  align-self:end;
+  box-shadow:0 2px 6px rgba(200,30,30,.18);
+  transition:background .15s,transform .08s,box-shadow .15s;
+}
+button:hover:not(:disabled){background:var(--act-hover)}
+button:active:not(:disabled){transform:scale(.99)}
+button:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:600}
+button.sec:hover:not(:disabled){background:var(--surface)}
+button.danger{background:var(--card);color:var(--low);border:1px solid #fecaca;box-shadow:none;font-weight:600}
+button.danger:hover:not(:disabled){background:#fef2f2}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn-row button{width:auto;padding:9px 16px}
+.scroll{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
+table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap}
+th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+tr:last-child td{border-bottom:0}
+thead th{background:var(--surface);color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
+tbody td:first-child{position:sticky;left:0;background:var(--card);font-weight:600;z-index:1;box-shadow:1px 0 0 var(--line)}
+thead th:first-child{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 var(--line)}
+tbody tr:hover td{background:#f8fafc}
+th:first-child,td:first-child{text-align:left}
+td button{width:auto;min-height:34px;padding:4px 12px;font-size:13px;background:var(--card);color:var(--low);border:1px solid #fecaca;border-radius:6px;font-weight:600;box-shadow:none}
+td button:hover{background:#fef2f2;border-color:#fca5a5}
+.low{color:var(--low);font-weight:700}
+#msg{color:var(--ok);min-height:22px;margin:10px 0 4px;font-size:14px;font-weight:600}
+#msg.err{color:var(--low)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--ink);line-height:1.7}
+.steps code{background:var(--surface);border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:13px;word-break:break-word}
+#find{max-width:340px;margin-bottom:10px}
+#month{max-width:220px}
+.login-wrap{
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:var(--bg);
+  border-top:4px solid var(--act);
+}
+.login-card{width:100%;max-width:410px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:30px 24px;box-shadow:0 12px 32px rgba(15,23,42,.08)}
+.login-logo{display:block;height:88px;width:auto;margin:0 auto 10px;object-fit:contain}
+.login-title{margin:0;text-align:center;font-size:21px;font-weight:800;color:var(--ink);letter-spacing:-0.01em}
+.login-sub{margin:3px 0 20px;text-align:center;font-size:12px;font-weight:700;color:var(--act);letter-spacing:.05em;text-transform:uppercase}
+.login-card label{margin-bottom:14px}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-right:70px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;min-height:32px;padding:4px 10px;font-size:12px;background:var(--surface);color:var(--mute);border:1px solid var(--line);border-radius:6px;font-weight:700;box-shadow:none;margin-top:2px}
+.pw-toggle:hover{background:#e2e8f0;color:var(--ink)}
+.login-check{display:flex!important;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--mute);margin:4px 0 16px;cursor:pointer}
+.login-check input{margin:0}
+.login-err{color:var(--low);background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;margin:0 0 14px}
+.login-foot{margin:16px 0 0;text-align:center;font-size:12px;color:var(--mute)}
+.user-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;min-height:32px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.user-pill .role-tag{color:var(--act);font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.05em}
+
+/* Tablet */
+@media (max-width:900px){
+  .brand img.logo{height:50px}
+  .brand-name{font-size:19px}
+  #form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #form button#save{grid-column:1 / -1}
+}
+
+/* Mobile & iPhone */
+@media (max-width:640px){
+  body{font-size:15px;padding-bottom:max(32px,env(safe-area-inset-bottom,0px))}
+  .site-header{padding-top:max(8px,env(safe-area-inset-top,0px));margin-bottom:2px}
+  header.top{flex-direction:row;align-items:center;gap:8px;padding-bottom:8px}
+  .brand{gap:9px}
+  .brand img.logo{height:44px}
+  .brand-name{font-size:16px}
+  .brand-sub{font-size:10px}
+  .menu-btn{width:40px;height:40px;min-height:40px}
+  nav{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    gap:6px;
+    padding-bottom:8px;
+  }
+  nav::-webkit-scrollbar{display:none}
+  nav a{flex:0 0 auto;padding:7px 13px;min-height:38px;font-size:13px}
+  h2{font-size:16px;margin:16px 0 8px}
+  /* Prevent iOS Safari auto-zoom on input focus */
+  input,select{font-size:16px;min-height:46px}
+  button{min-height:46px;font-size:15px}
+  .g{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .g .box:nth-child(3){grid-column:1 / -1}
+  #form{grid-template-columns:1fr;gap:10px}
+  .box{padding:12px;border-radius:10px}
+  b.n{font-size:21px}
+  #find,#month{max-width:100%}
+  .btn-row{flex-direction:column}
+  .btn-row button{width:100%}
+  th,td{padding:9px 10px;font-size:13px}
+  .login-card{padding:24px 18px;border-radius:14px}
+  .login-logo{height:76px}
+  .login-title{font-size:19px}
+}
+</style></head><body>
+<div id="loginScreen" class="login-wrap" hidden>
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <img class="login-logo" src="logo.jpg" alt="Keshav Kitchen Equipment Logo">
+    <h1 class="login-title">Keshav Kitchen Equipment</h1>
+    <p class="login-sub">Factory Material Stock</p>
+    <p id="loginErr" class="login-err" hidden role="alert"></p>
+    <label>Username
+      <input id="loginUser" type="text" autocomplete="username" placeholder="Enter username" required>
+    </label>
+    <label>Password
+      <span class="pw-wrap">
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        <button type="button" id="togglePw" class="pw-toggle">Show</button>
+      </span>
+    </label>
+    <label class="login-check"><input id="rememberMe" type="checkbox" checked> Keep me signed in</label>
+    <button id="loginBtn" type="submit">Sign In</button>
+    <p class="login-foot">Authorized staff only • Keshav Kitchen Equipment</p>
+  </form>
+</div>
+<main id="appShell" hidden>
+<div class="site-header">
+  <header class="top">
+    <a href="#home" class="brand">
+      <img class="logo" src="logo.jpg" alt="Keshav Kitchen Equipment Logo">
+      <span class="brand-text">
+        <h1 class="brand-name">Keshav Kitchen Equipment</h1>
+        <span class="brand-sub">Factory Material Stock</span>
+      </span>
+    </a>
+    <div class="menu-wrap" id="menuWrap">
+      <button type="button" id="menuBtn" class="menu-btn" aria-label="Open menu" aria-haspopup="menu" aria-expanded="false" aria-controls="topMenu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="2.2"></circle>
+          <circle cx="12" cy="12" r="2.2"></circle>
+          <circle cx="12" cy="19" r="2.2"></circle>
+        </svg>
+      </button>
+      <div id="topMenu" class="top-menu" role="menu" hidden>
+        <div id="userPill" class="menu-user" hidden><span id="userName"></span><span class="role-tag" id="userRole"></span></div>
+        <a href="#sheet" id="sheetBadge" class="badge" role="menuitem">Local Storage</a>
+        <button type="button" id="syncTop" class="sec" role="menuitem" hidden>Sync Now</button>
+        <button type="button" id="xl" class="sec" role="menuitem" hidden>Download Excel</button>
+        <div class="menu-sep"></div>
+        <button type="button" id="logoutBtn" class="danger" role="menuitem">Logout</button>
+      </div>
+    </div>
+  </header>
+  <nav aria-label="Pages">
+    <a href="#home">Home</a>
+    <a href="#purchase">Purchase</a>
+    <a href="#add">New Entry</a>
+    <a href="#today">Today Use</a>
+    <a href="#history">History</a>
+    <a href="#monthly">Monthly Report</a>
+    <a href="#sheet">Google Sheet</a>
+  </nav>
+</div>
+<div id="msg" role="status">Loading…</div>
+
+<section id="s-home"><h2>Stock Remaining</h2>
+<div class="g"><div class="box"><label>Total Items</label><b class="n" id="ci">0</b></div><div class="box"><label>Remaining Stock Value</label><b class="n" id="cv">₹0</b></div><div class="box"><label>Today Use Cost</label><b class="n" id="ct">₹0</b></div></div>
+<h2>Stock List</h2><input id="find" placeholder="Search item name" aria-label="Search item">
+<div class="scroll"><table><thead><tr><th>Item</th><th>Total Received</th><th>Used Before</th><th>Used Today</th><th>Remaining</th><th>Value ₹</th></tr></thead><tbody id="stock"></tbody></table></div></section>
+
+<section id="s-purchase"><h2>Purchase Item</h2><div id="pw"><h2>Purchased Items</h2><div class="scroll"><table><thead><tr><th>Item</th><th>Last Price ₹</th><th>Purchased</th><th>Purchase ₹</th><th>Material Used</th><th>Remaining</th></tr></thead><tbody id="pl"></tbody></table></div></div></section>
+
+<section id="s-add"><h2>New Entry</h2><div class="g box" id="form">
+<label>Date<input id="date" type="date"></label>
+<label>Entry type<select id="type"><option value="out">Used</option><option value="in">Purchase</option><option value="open">Old Stock</option></select></label>
+<label>Item<input id="mat" list="mats" maxlength="60"><datalist id="mats"></datalist></label>
+<label>Unit<select id="unit"><option>kg</option><option>feet</option><option>meter</option><option>pcs</option><option>ton</option><option>litre</option><option>bag</option><option>box</option><option value="">Other…</option></select></label>
+<label id="ow" hidden>Your unit<input id="other" maxlength="15"></label>
+<label>Quantity<input id="qty" type="number" min="0" step="any"></label>
+<label id="rw" hidden>Price per unit ₹<input id="rate" type="number" min="0" step="any"></label>
+<label>Your Name<input id="who" maxlength="40"></label>
+<button id="save" disabled>Save Entry</button></div></section>
+
+<section id="s-today"><h2>Today Use</h2>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Cost ₹</th><th>By</th><th></th></tr></thead><tbody id="tl"></tbody></table></div></section>
+
+<section id="s-history"><h2>All Entries</h2>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Quantity</th><th>Amount ₹</th><th>By</th><th></th></tr></thead><tbody id="log"></tbody></table></div></section>
+
+<section id="s-monthly"><h2>Monthly Report</h2><label>Month<input id="month" type="month"></label>
+<div class="g" style="margin:8px 0"><div class="box"><label>Purchase Cost</label><b class="n" id="tp">₹0</b></div><div class="box"><label>Used Material Cost</label><b class="n" id="tu">₹0</b></div></div>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Opening</th><th>Purchased</th><th>Used</th><th>Closing</th><th>Purchase ₹</th><th>Used ₹</th></tr></thead><tbody id="sum"></tbody></table></div></section>
+
+<section id="s-sheet" hidden>
+  <h2>Google Sheet Data Sync</h2>
+  <div class="box">
+    <p id="sheetStatusText" style="margin:0 0 12px;font-size:14px">Currently saving locally in this browser. Connect a Google Sheet Web App URL to save and share live data across devices.</p>
+    <label>Google Apps Script Web App URL
+      <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+    </label>
+    <div class="btn-row">
+      <button id="connectSheet">Save &amp; Connect</button>
+      <button id="syncSheet" class="sec" hidden>Sync Now</button>
+      <button id="pushLocal" class="sec" hidden>Push Local Entries to Sheet</button>
+      <button id="disconnectSheet" class="danger" hidden>Disconnect</button>
+    </div>
+    <p class="note" id="sheetMeta"></p>
+  </div>
+  <div class="box" style="margin-top:12px">
+    <h2 style="margin-top:0">Quick Setup (2 minutes)</h2>
+    <p style="margin:0 0 8px;font-size:14px">Your sheet is ready: <a href="https://docs.google.com/spreadsheets/d/1sy8eJCQH-fz6E4-WRM5sfIv4Y8WKM7-kltn0ad_jFSA/edit" target="_blank" rel="noopener">Open Factory Material Stock Google Sheet</a></p>
+    <ol class="steps">
+      <li>Open <a href="https://docs.google.com/spreadsheets/d/1sy8eJCQH-fz6E4-WRM5sfIv4Y8WKM7-kltn0ad_jFSA/edit" target="_blank" rel="noopener">your Factory Material Stock sheet</a> (already formatted with the <code>Entries</code> tab).</li>
+      <li>Go to <b>Extensions → Apps Script</b>, delete any starter code, and paste the contents of <code>google-sheet-script.gs</code> from this project folder.</li>
+      <li>Click <b>Save</b>, then <b>Deploy → New deployment → Web app</b>.</li>
+      <li>Set <b>Execute as</b>: <code>Me</code> and <b>Who has access</b>: <code>Anyone</code>, then click <b>Deploy</b> and authorize.</li>
+      <li>Copy the generated Web App URL (ending in <code>/exec</code>), paste it above, and click <b>Save &amp; Connect</b>.</li>
+    </ol>
+  </div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const STORAGE_KEY='factory-stock';
+const SHEET_URL_KEY='factory-stock-sheet-url';
+const entriesByMonth={};
+let sheetUrl='';
+let lastSync='';
+let report={items:[],mo:[]};
+
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+$('date').value=today();
+$('month').value=today().slice(0,7);
+try{$('who').value=localStorage.getItem('who')||''}catch(e){}
+try{sheetUrl=(localStorage.getItem(SHEET_URL_KEY)||'').trim()}catch(e){}
+
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const num=n=>(Math.round(n*1000)/1000+0).toLocaleString('en-IN');
+const key=e=>e.mat.toLowerCase()+'|'+e.unit;
+const names={in:'Purchase',out:'Used',open:'Old Stock'};
+const genId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const all=()=>Object.values(entriesByMonth).flat().sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)||(a.at||0)-(b.at||0));
+
+function readLocalMap(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){return {}}
+}
+function loadEntriesFromLocal(){
+  for(const k of Object.keys(entriesByMonth))delete entriesByMonth[k];
+  const raw=readLocalMap();
+  for(const [k,v] of Object.entries(raw)){
+    const m=k.match(/^months\/(\d{4}-\d{2})\/entries\/(.+)$/);
+    if(!m||!v||typeof v!=='object')continue;
+    (entriesByMonth[m[1]]||(entriesByMonth[m[1]]=[])).push({...v,id:m[2]});
+  }
+}
+function persistEntriesToLocal(){
+  const raw={};
+  for(const [m,list] of Object.entries(entriesByMonth)){
+    raw['months/'+m]={on:true};
+    for(const e of list){
+      const {id,...rest}=e;
+      raw['months/'+m+'/entries/'+(id||genId())]=rest;
+    }
+  }
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(raw))}catch(e){}
+}
+function replaceEntries(list){
+  for(const k of Object.keys(entriesByMonth))delete entriesByMonth[k];
+  for(const e of (list||[])){
+    if(!e||!e.date||!e.mat)continue;
+    const d=String(e.date).slice(0,10);
+    const m=d.slice(0,7);
+    const item={
+      id:String(e.id||genId()),
+      date:d,
+      type:e.type==='in'||e.type==='open'?e.type:'out',
+      mat:String(e.mat),
+      unit:String(e.unit||''),
+      qty:Number(e.qty)||0,
+      rate:e.type==='out'?0:(Number(e.rate)||0),
+      who:String(e.who||''),
+      at:Number(e.at)||0
+    };
+    (entriesByMonth[m]||(entriesByMonth[m]=[])).push(item);
+  }
+  persistEntriesToLocal();
+  render();
+}
+
+function say(t,isErr){
+  $('msg').textContent=t||'';
+  $('msg').className=isErr?'err':'';
+}
+function setBadge(mode,text){
+  const b=$('sheetBadge');
+  b.className='badge'+(mode?' '+mode:'');
+  b.textContent=text;
+}
+function updateSheetUI(){
+  const connected=!!sheetUrl;
+  const isAdmin=!currentUser||currentUser.role==='admin';
+  $('sheetUrl').value=sheetUrl;
+  $('sheetBadge').hidden=!isAdmin;
+  $('syncTop').hidden=!(connected&&isAdmin);
+  $('syncSheet').hidden=!connected;
+  $('pushLocal').hidden=!connected;
+  $('disconnectSheet').hidden=!connected;
+  if(connected){
+    setBadge('ok','Google Sheet');
+    $('sheetStatusText').textContent='Connected to Google Sheet. Every new entry and delete syncs directly to your spreadsheet and is cached locally.';
+    $('sheetMeta').textContent=lastSync?'Last synced: '+lastSync+' ('+all().length+' entries loaded).':'Ready to sync.';
+  }else{
+    setBadge('','Local Storage');
+    $('sheetStatusText').textContent='Currently saving locally in this browser. Connect a Google Sheet Web App URL to save and share live data across devices.';
+    $('sheetMeta').textContent=all().length+' local entries in this browser.';
+  }
+}
+
+async function sheetGet(url,action){
+  const sep=url.includes('?')?'&':'?';
+  const res=await fetch(url+sep+'action='+encodeURIComponent(action)+'&_t='+Date.now(),{method:'GET',redirect:'follow'});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const data=await res.json();
+  if(!data||data.ok===false)throw new Error((data&&data.error)||'Sheet returned an error');
+  return data;
+}
+async function sheetPost(url,payload){
+  // Use text/plain to avoid CORS preflight OPTIONS request on Google Apps Script.
+  const res=await fetch(url,{
+    method:'POST',
+    redirect:'follow',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(payload)
+  });
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const data=await res.json();
+  if(!data||data.ok===false)throw new Error((data&&data.error)||'Sheet returned an error');
+  return data;
+}
+
+async function syncFromSheet(silent){
+  if(!sheetUrl)return;
+  setBadge('syncing','Syncing…');
+  if(!silent)say('Syncing with Google Sheet…');
+  try{
+    const res=await sheetGet(sheetUrl,'list');
+    replaceEntries(res.entries||[]);
+    lastSync=new Date().toLocaleTimeString('en-IN');
+    updateSheetUI();
+    if(!silent)say('Synced '+all().length+' entries from Google Sheet.');
+    else say('');
+  }catch(err){
+    setBadge('err','Sync Error');
+    say('Could not reach Google Sheet: '+err.message+'. Showing cached local data.',true);
+  }
+}
+
+function row(body,cells){
+  const tr=$(body).insertRow();
+  cells.forEach(c=>{const td=tr.insertCell();c instanceof Node?td.append(c):td.textContent=c});
+  return tr;
+}
+function delBtn(e){
+  if(!currentUser||currentUser.role!=='admin')return document.createTextNode('');
+  const b=document.createElement('button');
+  b.textContent='Delete';
+  b.onclick=async()=>{
+    if(b.textContent==='Delete'){b.textContent='Confirm?';return}
+    b.disabled=true;
+    try{
+      if(sheetUrl){
+        setBadge('syncing','Deleting…');
+        const res=await sheetPost(sheetUrl,{action:'delete',id:e.id});
+        replaceEntries(res.entries||[]);
+        lastSync=new Date().toLocaleTimeString('en-IN');
+        updateSheetUI();
+        say('Deleted from Google Sheet: '+e.mat);
+      }else{
+        const m=e.date.slice(0,7);
+        entriesByMonth[m]=(entriesByMonth[m]||[]).filter(x=>x.id!==e.id);
+        persistEntriesToLocal();
+        render();
+        updateSheetUI();
+        say('Deleted: '+e.mat);
+      }
+    }catch(err){
+      b.disabled=false;
+      b.textContent='Delete';
+      if(sheetUrl)setBadge('err','Sync Error');
+      say('Delete failed: '+err.message,true);
+    }
+  };
+  return b;
+}
+
+function render(){
+  const m=$('month').value,t=today(),list=all(),s={},mo={};
+  for(const e of list){
+    const k=key(e),x=s[k]||(s[k]={mat:e.mat,unit:e.unit,q:0,v:0,in:0,before:0,now:0,nc:0});
+    let c=0;
+    if(e.type==='out'){c=x.q>0?e.qty*x.v/x.q:0;x.q-=e.qty;x.v-=c;if(e.date===t){x.now+=e.qty;x.nc+=c}else x.before+=e.qty}
+    else{c=e.qty*e.rate;x.q+=e.qty;x.v+=c;x.in+=e.qty;x.last=e.rate;if(e.type==='in'){x.pq=(x.pq||0)+e.qty;x.pa=(x.pa||0)+c}}
+    e.cost=c;
+    if(e.date.slice(0,7)<=m){
+      const y=mo[k]||(mo[k]={mat:e.mat,unit:e.unit,open:0,in:0,out:0,end:0,pc:0,uc:0}),sign=e.type==='out'?-1:1;
+      y.end+=sign*e.qty;
+      if(!e.date.startsWith(m)||e.type==='open')y.open+=sign*e.qty;
+      else if(e.type==='in'){y.in+=e.qty;y.pc+=c}else{y.out+=e.qty;y.uc+=c}
+    }
+  }
+  ['stock','tl','log','sum','pl'].forEach(i=>$(i).textContent='');
+  const items=Object.values(s),f=$('find').value.trim().toLowerCase();
+  report={items,mo:Object.values(mo)};
+  $('ci').textContent=items.length;
+  $('cv').textContent=money(items.reduce((a,x)=>a+x.v,0));
+  $('ct').textContent=money(items.reduce((a,x)=>a+x.nc,0));
+  for(const x of items.filter(x=>x.mat.toLowerCase().includes(f))){
+    const tr=row('stock',[x.mat,num(x.in)+' '+x.unit,num(x.before),num(x.now),num(x.q)+' '+x.unit+(x.q<=0?' (out of stock)':''),money(x.v)]);
+    if(x.q<=0)tr.cells[4].className='low';
+  }
+  for(const x of items)row('pl',[x.mat,x.last?money(x.last)+' / '+x.unit:'-',num(x.pq||0)+' '+x.unit,money(x.pa||0),num(x.before+x.now)+' '+x.unit,num(x.q)+' '+x.unit]);
+  for(const e of list.filter(e=>e.type==='out'&&e.date===t))row('tl',[e.mat,num(e.qty)+' '+e.unit,money(e.cost),e.who,delBtn(e)]);
+  for(const e of [...list].reverse())row('log',[e.date,e.mat,names[e.type],num(e.qty)+' '+e.unit,money(e.cost),e.who,delBtn(e)]);
+  let p=0,u=0;
+  for(const y of Object.values(mo)){p+=y.pc;u+=y.uc;row('sum',[y.mat+' ('+y.unit+')',num(y.open),num(y.in),num(y.out),num(y.end),money(y.pc),money(y.uc)])}
+  $('tp').textContent=money(p);
+  $('tu').textContent=money(u);
+  $('mats').replaceChildren(...[...new Set(list.map(e=>e.mat))].map(n=>new Option(n)));
+}
+
+const ROLE_PAGES={
+  admin:['home','purchase','add','today','history','monthly','sheet'],
+  store:['home','purchase','add','today','history','monthly'],
+  staff:['home','add','today']
+};
+let currentUser=null;
+let appInitialized=false;
+const AUTH_KEY='kke-auth-session';
+const isLocalHost=()=>location.hostname==='localhost'||location.hostname==='127.0.0.1';
+const LOCAL_HASHES=[
+  {username:'admin',name:'Admin',role:'admin',salt:'1daa69bff0a3de76cf5e296b',hash:'1e1a929b8333022b1736e62e0504171701ec63e59520661e9f5cbde0b4de7271'},
+  {username:'store',name:'Store Manager',role:'store',salt:'c158a761e06e501dce02a23d',hash:'1ba606f6e4025defb6973880be53df4742a9b9944adf5b596dd5220bcab2d831'},
+  {username:'staff',name:'Factory Staff',role:'staff',salt:'73cfb66f85ecc7c9cb8ecfb8',hash:'a145fae5bb691e8c9088e72389bfdd960a5b7803ed42a7d1d2bb42566eb68c89'}
+];
+const allowedPages=()=>currentUser?(ROLE_PAGES[currentUser.role]||ROLE_PAGES.staff):['home'];
+
+function route(){
+  const pages=allowedPages();
+  let v=location.hash.slice(1);
+  if(!pages.includes(v))v=pages[0]||'home';
+  document.querySelectorAll('section').forEach(x=>x.hidden=x.id!=='s-'+v);
+  document.querySelectorAll('nav a').forEach(a=>{
+    const p=a.hash.slice(1);
+    a.hidden=!pages.includes(p);
+    if(p===v){a.setAttribute('aria-current','page');if(a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+    else a.removeAttribute('aria-current');
+  });
+}
+addEventListener('hashchange',route);
+
+// 3-dot dropdown menu toggle
+const setMenuOpen=open=>{
+  if(!$('topMenu')||!$('menuBtn'))return;
+  $('topMenu').hidden=!open;
+  $('menuBtn').setAttribute('aria-expanded',open?'true':'false');
+};
+$('menuBtn').onclick=ev=>{ev.stopPropagation();setMenuOpen($('topMenu').hidden)};
+$('topMenu').onclick=ev=>{
+  if(ev.target.closest('a,button'))setMenuOpen(false);
+};
+document.addEventListener('click',ev=>{
+  if(!$('menuWrap').contains(ev.target))setMenuOpen(false);
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape')setMenuOpen(false);
+});
+
+const fields=()=>{$('ow').hidden=!!$('unit').value;$('rw').hidden=$('type').value==='out'};
+$('type').onchange=$('unit').onchange=fields;fields();
+
+const place=()=>{
+  const h=location.hash;
+  if(h!=='#purchase'&&h!=='#add')return;
+  const p=h==='#purchase';
+  $(p?'s-purchase':'s-add').insertBefore($('form'),p?$('pw'):null);
+  $('type').value=p?'in':'out';
+  fields();
+};
+addEventListener('hashchange',place);place();
+
+$('month').onchange=$('find').oninput=render;
+$('mat').onchange=()=>{
+  const e=all().find(e=>e.mat.toLowerCase()===$('mat').value.trim().toLowerCase());
+  if(!e)return;
+  const u=$('unit');
+  u.value=[...u.options].some(o=>o.value===e.unit)?e.unit:'';
+  $('other').value=u.value?'':e.unit;
+  fields();
+};
+
+$('save').onclick=async()=>{
+  const type=$('type').value;
+  const e={
+    id:genId(),
+    date:$('date').value,
+    type,
+    mat:$('mat').value.trim(),
+    unit:$('unit').value||$('other').value.trim().toLowerCase(),
+    qty:+$('qty').value,
+    rate:type==='out'?0:+$('rate').value,
+    who:$('who').value.trim(),
+    at:Date.now()
+  };
+  if(!e.date||!e.mat||!e.unit||!(e.qty>0)||(type!=='out'&&!(e.rate>0)))return say('Fill date, item, unit and quantity. Price is needed for Purchase and Old Stock.',true);
+  if(type==='out'){
+    const same=all().filter(x=>key(x)===key(e));
+    const sum=a=>a.reduce((n,x)=>n+(x.type==='out'?-x.qty:x.qty),0);
+    const have=Math.min(sum(same),sum(same.filter(x=>x.date<=e.date)));
+    if(e.qty>have+1e-9)return say('Not enough stock. Available on this date: '+num(Math.max(have,0))+' '+e.unit,true);
+  }
+  $('save').disabled=true;
+  try{
+    if(sheetUrl){
+      setBadge('syncing','Saving…');
+      const res=await sheetPost(sheetUrl,{action:'add',entry:e});
+      replaceEntries(res.entries||[]);
+      lastSync=new Date().toLocaleTimeString('en-IN');
+      updateSheetUI();
+      say('Saved to Google Sheet: '+e.mat+', '+num(e.qty)+' '+e.unit);
+    }else{
+      const m=e.date.slice(0,7);
+      (entriesByMonth[m]||(entriesByMonth[m]=[])).push(e);
+      persistEntriesToLocal();
+      render();
+      updateSheetUI();
+      say('Saved locally: '+e.mat+', '+num(e.qty)+' '+e.unit);
+    }
+    try{localStorage.setItem('who',e.who)}catch(x){}
+    $('qty').value=$('rate').value='';
+  }catch(err){
+    if(sheetUrl)setBadge('err','Sync Error');
+    say('Could not save: '+err.message,true);
+  }
+  $('save').disabled=false;
+};
+
+$('connectSheet').onclick=async()=>{
+  const url=$('sheetUrl').value.trim();
+  if(!url||!/^https:\/\/script\.google\.com\//.test(url)){
+    return say('Enter a valid Google Apps Script Web App URL starting with https://script.google.com/',true);
+  }
+  $('connectSheet').disabled=true;
+  setBadge('syncing','Testing…');
+  say('Testing connection to Google Sheet…');
+  try{
+    const localSnapshot=all();
+    const res=await sheetGet(url,'list');
+    sheetUrl=url;
+    try{localStorage.setItem(SHEET_URL_KEY,sheetUrl)}catch(e){}
+    if((!res.entries||res.entries.length===0)&&localSnapshot.length>0){
+      say('Connected! Your sheet is empty — click "Push Local Entries to Sheet" to upload your '+localSnapshot.length+' local entries.');
+    }else{
+      replaceEntries(res.entries||[]);
+      say('Connected to Google Sheet! Loaded '+all().length+' entries.');
+    }
+    lastSync=new Date().toLocaleTimeString('en-IN');
+    updateSheetUI();
+  }catch(err){
+    setBadge(sheetUrl?'err':'',sheetUrl?'Sync Error':'Local Storage');
+    say('Connection failed: '+err.message+'. Check that the Web App is deployed with access "Anyone".',true);
+  }
+  $('connectSheet').disabled=false;
+};
+
+$('syncSheet').onclick=$('syncTop').onclick=()=>syncFromSheet(false);
+
+$('pushLocal').onclick=async()=>{
+  if(!sheetUrl)return;
+  const local=all();
+  if(local.length===0)return say('No local entries to upload.');
+  $('pushLocal').disabled=true;
+  setBadge('syncing','Uploading…');
+  say('Uploading '+local.length+' entries to Google Sheet…');
+  try{
+    const res=await sheetPost(sheetUrl,{action:'bulkAdd',entries:local});
+    replaceEntries(res.entries||[]);
+    lastSync=new Date().toLocaleTimeString('en-IN');
+    updateSheetUI();
+    say('Uploaded '+(res.added||0)+' new entries to Google Sheet.');
+  }catch(err){
+    setBadge('err','Sync Error');
+    say('Upload failed: '+err.message,true);
+  }
+  $('pushLocal').disabled=false;
+};
+
+$('disconnectSheet').onclick=()=>{
+  sheetUrl='';
+  lastSync='';
+  try{localStorage.removeItem(SHEET_URL_KEY)}catch(e){}
+  updateSheetUI();
+  say('Disconnected from Google Sheet. Now using local browser storage.');
+};
+
+if(window.XLSX){
+  $('xl').hidden=false;
+  $('xl').onclick=()=>{
+    const wb=XLSX.utils.book_new();
+    const add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),n);
+    const r2=n=>Math.round(n*100)/100;
+    add('Stock',[['Item','Unit','Total Received','Used Before','Used Today','Remaining','Value Rs'],...report.items.map(x=>[x.mat,x.unit,x.in,x.before,x.now,r2(x.q),r2(x.v)])]);
+    add('Entries',[['Date','Item','Type','Quantity','Unit','Amount Rs','By'],...all().map(e=>[e.date,e.mat,names[e.type],e.qty,e.unit,r2(e.cost||0),e.who])]);
+    add('Monthly '+$('month').value,[['Item','Unit','Opening','Purchased','Used','Closing','Purchase Rs','Used Rs'],...report.mo.map(y=>[y.mat,y.unit,y.open,y.in,y.out,r2(y.end),r2(y.pc),r2(y.uc)])]);
+    try{
+      const data=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([data]));
+      a.download='factory-stock-'+today()+'.xlsx';
+      a.click();
+    }catch(x){say('Excel file was not downloaded.',true)}
+  };
+}
+
+function saveSession(data,remember){
+  const raw=JSON.stringify(data);
+  try{sessionStorage.removeItem(AUTH_KEY);localStorage.removeItem(AUTH_KEY)}catch(e){}
+  try{(remember?localStorage:sessionStorage).setItem(AUTH_KEY,raw)}catch(e){}
+}
+function loadSession(){
+  try{
+    const raw=sessionStorage.getItem(AUTH_KEY)||localStorage.getItem(AUTH_KEY);
+    if(!raw)return null;
+    const data=JSON.parse(raw);
+    if(!data||!data.user||(data.exp&&Date.now()>data.exp))return null;
+    return data;
+  }catch(e){return null}
+}
+function clearSession(){
+  try{sessionStorage.removeItem(AUTH_KEY);localStorage.removeItem(AUTH_KEY)}catch(e){}
+}
+async function sha256Hex(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function showLogin(errMsg){
+  currentUser=null;
+  $('appShell').hidden=true;
+  $('loginScreen').hidden=false;
+  $('loginErr').hidden=!errMsg;
+  $('loginErr').textContent=errMsg||'';
+  $('loginPass').value='';
+}
+function applyRoleUI(){
+  const role=currentUser.role;
+  const isAdmin=role==='admin';
+  const canExport=role==='admin'||role==='store';
+  $('userPill').hidden=false;
+  $('userName').textContent=currentUser.name;
+  $('userRole').textContent=role;
+  $('sheetBadge').hidden=!isAdmin;
+  $('syncTop').hidden=!(isAdmin&&sheetUrl);
+  if($('xl'))$('xl').hidden=!(canExport&&window.XLSX);
+  if(!$('who').value)$('who').value=currentUser.name;
+  route();
+  place();
+  render();
+}
+function enterApp(user){
+  currentUser=user;
+  $('loginScreen').hidden=true;
+  $('appShell').hidden=false;
+  $('loginErr').hidden=true;
+  if(!appInitialized){
+    appInitialized=true;
+    loadEntriesFromLocal();
+    $('save').disabled=false;
+    updateSheetUI();
+    if(sheetUrl)syncFromSheet(true);else say('');
+  }
+  applyRoleUI();
+}
+async function authenticate(username,password){
+  try{
+    const res=await fetch('/api/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,password})
+    });
+    if(res.status===404||res.status===405||res.status===501){
+      if(!isLocalHost())throw new Error('Auth API unavailable. Please redeploy on Vercel.');
+      // Local static Python server fallback (localhost only)
+      const u=LOCAL_HASHES.find(x=>x.username===username.toLowerCase());
+      if(!u)return {ok:false,error:'Invalid username or password.'};
+      const digest=await sha256Hex(u.salt+':'+password);
+      if(digest!==u.hash)return {ok:false,error:'Invalid username or password.'};
+      return {ok:true,user:{username:u.username,name:u.name,role:u.role},token:'local',exp:Date.now()+24*60*60*1000};
+    }
+    return await res.json();
+  }catch(err){
+    if(isLocalHost()){
+      const u=LOCAL_HASHES.find(x=>x.username===username.toLowerCase());
+      if(!u)return {ok:false,error:'Invalid username or password.'};
+      const digest=await sha256Hex(u.salt+':'+password);
+      if(digest!==u.hash)return {ok:false,error:'Invalid username or password.'};
+      return {ok:true,user:{username:u.username,name:u.name,role:u.role},token:'local',exp:Date.now()+24*60*60*1000};
+    }
+    return {ok:false,error:'Login failed. Check internet and try again.'};
+  }
+}
+
+$('togglePw').onclick=()=>{
+  const show=$('loginPass').type==='password';
+  $('loginPass').type=show?'text':'password';
+  $('togglePw').textContent=show?'Hide':'Show';
+};
+$('loginForm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const username=$('loginUser').value.trim();
+  const password=$('loginPass').value;
+  $('loginBtn').disabled=true;
+  $('loginBtn').textContent='Signing in…';
+  $('loginErr').hidden=true;
+  const res=await authenticate(username,password);
+  $('loginBtn').disabled=false;
+  $('loginBtn').textContent='Sign In';
+  if(!res||!res.ok){
+    $('loginErr').textContent=(res&&res.error)||'Invalid username or password.';
+    $('loginErr').hidden=false;
+    return;
+  }
+  saveSession({user:res.user,token:res.token,exp:res.exp},$('rememberMe').checked);
+  enterApp(res.user);
+};
+$('logoutBtn').onclick=()=>{
+  clearSession();
+  $('loginUser').value='';
+  showLogin('');
+};
+
+// Initialize auth session
+(async()=>{
+  const saved=loadSession();
+  if(!saved){showLogin('');return}
+  if(saved.token&&saved.token!=='local'){
+    try{
+      const res=await fetch('/api/session',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({token:saved.token})
+      });
+      if(res.ok){
+        const data=await res.json();
+        if(data&&data.ok&&data.user){enterApp(data.user);return}
+      }
+      clearSession();
+      showLogin('Session expired. Please sign in again.');
+      return;
+    }catch(e){
+      if(!isLocalHost()){showLogin('Could not verify session. Please sign in.');return}
+    }
+  }
+  if(isLocalHost()&&saved.user){enterApp(saved.user);return}
+  clearSession();
+  showLogin('');
+})();
+</script></body></html>
