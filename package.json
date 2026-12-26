@@ -12,7 +12,8 @@
     "admin:hash": "node scripts/create-admin-hash.mjs"
   },
   "dependencies": {
-    "exceljs": "4.4.0"
+    "exceljs": "4.4.0",
+    "firebase": "^13.5.1"
   },
   "overrides": {
     "exceljs": {

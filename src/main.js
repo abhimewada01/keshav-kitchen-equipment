@@ -1,10 +1,16 @@
+import { auth, db } from './firebase.js';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, runTransaction
+} from 'firebase/firestore';
+
 const $=id=>document.getElementById(id);
-const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/+$/,'');
+const entriesRef=collection(db,'entries');
 let entries=[];
 let lastSync='';
 let report={items:[],mo:[]};
 let currentUser=null;
-let session=null;
+let stopEntriesWatch=null;
 let editingId='';
 
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -46,6 +52,46 @@ function legacyEntries(){
   });
 }
 
+function parseEntriesCsv(text){
+  const rows=[];let row=[],field='',quoted=false;
+  const source=String(text||'').replace(/^\uFEFF/,'');
+  for(let i=0;i<source.length;i++){
+    const ch=source[i];
+    if(quoted){
+      if(ch==='"'&&source[i+1]==='"'){field+='"';i++;}
+      else if(ch==='"')quoted=false;
+      else field+=ch;
+    }else if(ch==='"')quoted=true;
+    else if(ch===','){row.push(field);field='';}
+    else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&source[i+1]==='\n')i++;
+      row.push(field);rows.push(row);row=[];field='';
+    }else field+=ch;
+  }
+  row.push(field);if(row.length>1||row[0]!=='')rows.push(row);
+  const headers=['id','date','type','mat','unit','qty','rate','total','who','at'];
+  if(!rows.length||headers.some((name,index)=>String(rows[0][index]||'').trim().toLowerCase()!==name)){
+    throw new Error('CSV headers must match the existing Entries sheet columns: id, date, type, mat, unit, qty, rate, total, who, at.');
+  }
+  const dateValue=value=>{
+    const raw=String(value||'').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;
+    const local=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(raw);
+    if(local){
+      const day=Number(local[1]),month=Number(local[2]),year=Number(local[3]);
+      const parsed=new Date(Date.UTC(year,month-1,day));
+      if(parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day)return parsed.toISOString().slice(0,10);
+    }
+    const parsed=new Date(raw);
+    return Number.isNaN(parsed.getTime())?'':parsed.toISOString().slice(0,10);
+  };
+  return rows.slice(1).filter(line=>line.some(value=>String(value||'').trim())).map(line=>({
+    id:String(line[0]||''),date:dateValue(line[1]),type:String(line[2]||''),
+    mat:String(line[3]||''),unit:String(line[4]||''),qty:Number(line[5]),rate:Number(line[6]),
+    who:String(line[8]||''),at:Number(line[9])||Date.now()
+  }));
+}
+
 function say(t,isErr){
   $('msg').textContent=t||'';
   $('msg').className=isErr?'err':'';
@@ -63,23 +109,119 @@ function updateSheetUI(){
   $('sheetMeta').textContent=lastSync?'Last refreshed: '+lastSync+' ('+all().length+' entries loaded).':all().length+' shared entries loaded.';
 }
 
+function appUser(user){
+  const email=user.email||'';
+  return {username:email,name:user.displayName||email.split('@')[0]||'Admin',role:'admin'};
+}
+
+async function requireAdmin(user){
+  const access=await getDoc(doc(db,'admins',user.uid));
+  if(!access.exists()||access.data().active!==true){
+    throw new Error('This account is not authorized. Add its Firebase user ID to the admins collection.');
+  }
+}
+
+function checkedEntry(value,idOverride){
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Entry must be an object.');
+  const id=String(idOverride||value.id||'');
+  const date=String(value.date||'');
+  const type=String(value.type||'');
+  const mat=String(value.mat||'').trim();
+  const unit=String(value.unit||'').trim();
+  const who=String(value.who||'').trim();
+  const qty=Number(value.qty);
+  const rate=type==='out'?0:Number(value.rate);
+  const parsed=new Date(`${date}T00:00:00Z`);
+  if(!id||id.length>100||/[\u0000-\u001f]/.test(id))throw new Error('Entry ID is invalid.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw new Error('Date must be a valid YYYY-MM-DD date.');
+  if(!['in','out','open'].includes(type))throw new Error('Entry type is invalid.');
+  if(!mat||mat.length>60||/[\u0000-\u001f]/.test(mat))throw new Error('Item name is invalid.');
+  if(!unit||unit.length>15||/[\u0000-\u001f]/.test(unit))throw new Error('Unit is invalid.');
+  if(!Number.isFinite(qty)||qty<=0||qty>1_000_000_000)throw new Error('Quantity must be positive.');
+  if(!Number.isFinite(rate)||rate<0||rate>1_000_000_000||(type!=='out'&&rate<=0))throw new Error('Price per unit must be positive for Purchase and Old Stock.');
+  if(who.length>40||/[\u0000-\u001f]/.test(who))throw new Error('Name is invalid.');
+  const at=Number(value.at)||Date.now();
+  if(!Number.isSafeInteger(at)||at<0)throw new Error('Entry timestamp is invalid.');
+  return {id,date,type,mat,unit,qty,rate,who,at};
+}
+
+function checkedStockChange(existing,proposed,excludedId=''){
+  if(proposed.type!=='out')return;
+  const same=existing.filter(entry=>entry.id!==excludedId&&entry.mat.toLowerCase()===proposed.mat.toLowerCase()&&entry.unit===proposed.unit);
+  const balance=list=>list.reduce((sum,entry)=>sum+(entry.type==='out'?-entry.qty:entry.qty),0);
+  const available=Math.min(balance(same),balance(same.filter(entry=>entry.date<=proposed.date)));
+  if(proposed.qty>available+1e-9)throw new Error(`Not enough stock. Available on this date: ${Math.max(available,0)} ${proposed.unit}.`);
+}
+
+async function listEntries(){
+  const snapshot=await getDocs(entriesRef);
+  return snapshot.docs.map(item=>({...item.data(),id:item.id}));
+}
+
+async function saveEntry(entry,excludedId=''){
+  await runTransaction(db,async transaction=>{
+    const snapshot=await transaction.get(entriesRef);
+    const existing=snapshot.docs.map(item=>({...item.data(),id:item.id}));
+    if(!excludedId&&existing.some(item=>item.id===entry.id))throw new Error('Entry ID already exists.');
+    checkedStockChange(existing,entry,excludedId);
+    transaction.set(doc(db,'entries',entry.id),entry);
+  });
+  return listEntries();
+}
+
+async function importEntries(values){
+  const incoming=values.map(value=>checkedEntry(value));
+  let added=0,skipped=0;
+  for(let offset=0;offset<incoming.length;offset+=400){
+    const batch=incoming.slice(offset,offset+400);
+    const result=await runTransaction(db,async transaction=>{
+      const snapshot=await transaction.get(entriesRef);
+      const current=snapshot.docs.map(item=>({...item.data(),id:item.id}));
+      const known=new Set(current.map(item=>item.id));
+      const accepted=[];
+      let ignored=0;
+      for(const entry of batch){
+        if(known.has(entry.id)){ignored++;continue;}
+        checkedStockChange(current,entry);
+        accepted.push(entry);
+        current.push(entry);
+        known.add(entry.id);
+      }
+      for(const entry of accepted)transaction.set(doc(db,'entries',entry.id),entry);
+      return {added:accepted.length,skipped:ignored};
+    });
+    added+=result.added;
+    skipped+=result.skipped;
+  }
+  return {added,skipped,entries:await listEntries()};
+}
+
 async function apiRequest(path,options={}){
-  if(!API_BASE)throw new Error('Backend is not configured. Set VITE_API_BASE_URL and rebuild.');
-  const headers=new Headers(options.headers||{});
-  if(options.body)headers.set('Content-Type','application/json');
-  if(session){
-    headers.set('Authorization','Bearer '+session.token);
-    headers.set('X-CSRF-Token',session.csrfToken);
+  const method=String(options.method||'GET').toUpperCase();
+  if(path==='/api/entries'&&method==='GET')return {ok:true,entries:await listEntries()};
+  if(path==='/api/entries'&&method==='POST'){
+    const entry=checkedEntry(JSON.parse(options.body||'{}'));
+    return {ok:true,entries:await saveEntry(entry)};
   }
-  const res=await fetch(API_BASE+path,{...options,headers,mode:'cors',credentials:'omit'});
-  const data=await res.json().catch(()=>({}));
-  if(res.status===401&&path!=='/api/auth/logout'){
-    clearSession();
-    entries=[];
-    showLogin('Session expired. Please sign in again.');
+  if(path==='/api/entries/import'&&method==='POST'){
+    const body=JSON.parse(options.body||'{}');
+    if(!Array.isArray(body.entries)||body.entries.length>1000)throw new Error('Import must contain no more than 1000 entries.');
+    const result=await importEntries(body.entries);
+    return {ok:true,...result};
   }
-  if(!res.ok||data.ok===false)throw new Error(data.error||'Request failed (HTTP '+res.status+')');
-  return data;
+  const match=/^\/api\/entries\/([^/]+)$/.exec(path);
+  if(match){
+    const id=decodeURIComponent(match[1]);
+    if(method==='PUT'){
+      const entry=checkedEntry(JSON.parse(options.body||'{}'),id);
+      return {ok:true,entries:await saveEntry(entry,id)};
+    }
+    if(method==='DELETE'){
+      await deleteDoc(doc(db,'entries',id));
+      return {ok:true,entries:await listEntries()};
+    }
+  }
+  throw new Error('Unsupported Firebase operation.');
 }
 
 async function syncFromSheet(silent){
@@ -97,6 +239,20 @@ async function syncFromSheet(silent){
     setBadge('err','Sync Error');
     say('Could not load shared data: '+err.message,true);
   }
+}
+
+function watchEntries(){
+  if(stopEntriesWatch)stopEntriesWatch();
+  setBadge('syncing','Connecting…');
+  stopEntriesWatch=onSnapshot(entriesRef,snapshot=>{
+    replaceEntries(snapshot.docs.map(item=>({...item.data(),id:item.id})));
+    lastSync=new Date().toLocaleTimeString('en-IN');
+    updateSheetUI();
+    setBadge('ok','Live Data');
+  },error=>{
+    setBadge('err','Sync Error');
+    say('Could not load live data: '+error.message,true);
+  });
 }
 
 function row(body,cells){
@@ -295,7 +451,7 @@ $('importLegacy').onclick=async()=>{
   try{saved=legacyEntries()}
   catch(error){return say(error.message,true)}
   if(!saved.length)return;
-  if(!confirm('Import '+saved.length+' locally saved entries into the shared Google Sheet? Entries with existing IDs will be skipped.'))return;
+  if(!confirm('Import '+saved.length+' locally saved entries into Firebase? Entries with existing IDs will be skipped.'))return;
   $('importLegacy').disabled=true;
   try{
     const result=await apiRequest('/api/entries/import',{method:'POST',body:JSON.stringify({entries:saved})});
@@ -310,6 +466,21 @@ $('importLegacy').onclick=async()=>{
   }finally{
     $('importLegacy').disabled=false;
   }
+};
+
+$('importCsv').onclick=()=>$('sheetCsv').click();
+$('sheetCsv').onchange=async()=>{
+  const file=$('sheetCsv').files?.[0];
+  if(!file)return;
+  try{
+    const imported=parseEntriesCsv(await file.text());
+    if(!imported.length)return say('The CSV file has no entries to import.',true);
+    if(!confirm('Import '+imported.length+' entries from this Google Sheets CSV into Firebase? Existing IDs will be skipped.'))return;
+    $('importCsv').disabled=true;
+    const result=await apiRequest('/api/entries/import',{method:'POST',body:JSON.stringify({entries:imported})});
+    say('Imported '+result.added+' entries; '+result.skipped+' duplicate IDs were skipped.');
+  }catch(error){say('CSV import failed: '+error.message,true)}
+  finally{$('sheetCsv').value='';$('importCsv').disabled=false;}
 };
 
 $('cancelEdit').onclick=()=>{
@@ -350,16 +521,11 @@ $('cancelEdit').onclick=()=>{
   };
 }
 
-function saveSession(data){
-  session=data;
-  sessionStorage.setItem(AUTH_KEY,JSON.stringify(data));
-}
-function clearSession(){
-  session=null;
-  sessionStorage.removeItem(AUTH_KEY);
-}
 function showLogin(errMsg){
   currentUser=null;
+  if(stopEntriesWatch){stopEntriesWatch();stopEntriesWatch=null;}
+  entries=[];
+  render();
   $('appShell').hidden=true;
   $('loginScreen').hidden=false;
   $('loginErr').hidden=!errMsg;
@@ -379,31 +545,14 @@ function applyRoleUI(){
   render();
 }
 function enterApp(user){
-  currentUser=user;
+  currentUser=appUser(user);
   $('loginScreen').hidden=true;
   $('appShell').hidden=false;
   $('loginErr').hidden=true;
   $('save').disabled=false;
   updateSheetUI();
   applyRoleUI();
-  syncFromSheet(true);
-}
-async function authenticate(username,password){
-  if(!API_BASE)return {ok:false,error:'Backend is not configured. See README.txt for setup.'};
-  try{
-    const res=await fetch(API_BASE+'/api/auth/login',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      mode:'cors',
-      credentials:'omit',
-      body:JSON.stringify({username,password})
-    });
-    const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.ok)throw new Error(data.error||'Invalid username or password.');
-    return data;
-  }catch(err){
-    return {ok:false,error:err.message||'Login failed. Check the backend configuration.'};
-  }
+  watchEntries();
 }
 
 $('togglePw').onclick=()=>{
@@ -413,46 +562,45 @@ $('togglePw').onclick=()=>{
 };
 $('loginForm').onsubmit=async ev=>{
   ev.preventDefault();
-  const username=$('loginUser').value.trim();
+  const email=$('loginUser').value.trim();
   const password=$('loginPass').value;
   $('loginBtn').disabled=true;
   $('loginBtn').textContent='Signing in…';
   $('loginErr').hidden=true;
-  const res=await authenticate(username,password);
-  $('loginBtn').disabled=false;
-  $('loginBtn').textContent='Sign In';
-  if(!res||!res.ok){
-    $('loginErr').textContent=(res&&res.error)||'Invalid username or password.';
+  try{
+    const credential=await signInWithEmailAndPassword(auth,email,password);
+    await requireAdmin(credential.user);
+    enterApp(credential.user);
+  }catch(error){
+    await signOut(auth).catch(()=>{});
+    const message=error.code==='auth/invalid-credential'||error.code==='auth/user-not-found'||error.code==='auth/wrong-password'
+      ?'Email or password is incorrect.'
+      :error.code==='auth/too-many-requests'
+        ?'Too many sign-in attempts. Wait a little and try again.'
+        :error.code==='auth/network-request-failed'
+          ?'Firebase could not be reached. Check your internet connection.'
+          :error.message||'Sign-in failed.';
+    $('loginErr').textContent=message;
     $('loginErr').hidden=false;
-    return;
+  }finally{
+    $('loginBtn').disabled=false;
+    $('loginBtn').textContent='Sign In';
   }
-  saveSession({user:res.user,token:res.token,csrfToken:res.csrfToken,expiresAt:res.expiresAt});
-  enterApp(res.user);
 };
 async function logout(){
-  let revokeError='';
-  if(session){
-    try{await apiRequest('/api/auth/logout',{method:'POST',body:'{}'})}
-    catch(error){revokeError='Server could not confirm session revocation; it will expire automatically.'}
-  }
-  clearSession();
-  entries=[];
+  await signOut(auth);
   $('loginUser').value='';
-  showLogin(revokeError);
+  showLogin('');
 }
 $('logoutBtn').onclick=logout;
 
-// Initialize auth session
-(async()=>{
-  if(!API_BASE){showLogin('Backend is not configured. See README.txt for setup.');return}
+onAuthStateChanged(auth,async user=>{
+  if(!user){showLogin('');return;}
   try{
-    const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||'null');
-    if(!saved||!saved.token||!saved.csrfToken){showLogin('');return}
-    session=saved;
-    const res=await apiRequest('/api/auth/session');
-    enterApp(res.user);
-  }catch(e){
-    clearSession();
-    showLogin('Session expired. Please sign in again.');
+    await requireAdmin(user);
+    enterApp(user);
+  }catch(error){
+    showLogin('This Firebase account is not authorized for the stock app.');
+    await signOut(auth).catch(()=>{});
   }
-})();
+});
