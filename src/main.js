@@ -1,7 +1,7 @@
 import { auth, db } from './firebase.js';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, runTransaction
+  collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, runTransaction, writeBatch
 } from 'firebase/firestore';
 
 const $=id=>document.getElementById(id);
@@ -159,40 +159,40 @@ async function listEntries(){
 }
 
 async function saveEntry(entry,excludedId=''){
+  // The web SDK transaction API reads document references, not collection
+  // references. Load the collection query separately, then transactionally
+  // verify the target entry document before writing it.
+  const existing=await listEntries();
+  if(!excludedId&&existing.some(item=>item.id===entry.id))throw new Error('Entry ID already exists.');
+  checkedStockChange(existing,entry,excludedId);
+  const entryRef=doc(db,'entries',entry.id);
   await runTransaction(db,async transaction=>{
-    const snapshot=await transaction.get(entriesRef);
-    const existing=snapshot.docs.map(item=>({...item.data(),id:item.id}));
-    if(!excludedId&&existing.some(item=>item.id===entry.id))throw new Error('Entry ID already exists.');
-    checkedStockChange(existing,entry,excludedId);
-    transaction.set(doc(db,'entries',entry.id),entry);
+    const snapshot=await transaction.get(entryRef);
+    if(!excludedId&&snapshot.exists())throw new Error('Entry ID already exists.');
+    transaction.set(entryRef,entry);
   });
   return listEntries();
 }
 
 async function importEntries(values){
   const incoming=values.map(value=>checkedEntry(value));
-  let added=0,skipped=0;
-  for(let offset=0;offset<incoming.length;offset+=400){
-    const batch=incoming.slice(offset,offset+400);
-    const result=await runTransaction(db,async transaction=>{
-      const snapshot=await transaction.get(entriesRef);
-      const current=snapshot.docs.map(item=>({...item.data(),id:item.id}));
-      const known=new Set(current.map(item=>item.id));
-      const accepted=[];
-      let ignored=0;
-      for(const entry of batch){
-        if(known.has(entry.id)){ignored++;continue;}
-        checkedStockChange(current,entry);
-        accepted.push(entry);
-        current.push(entry);
-        known.add(entry.id);
-      }
-      for(const entry of accepted)transaction.set(doc(db,'entries',entry.id),entry);
-      return {added:accepted.length,skipped:ignored};
-    });
-    added+=result.added;
-    skipped+=result.skipped;
+  const current=await listEntries();
+  const known=new Set(current.map(item=>item.id));
+  const accepted=[];
+  let skipped=0;
+  for(const entry of incoming){
+    if(known.has(entry.id)){skipped++;continue;}
+    checkedStockChange(current,entry);
+    accepted.push(entry);
+    current.push(entry);
+    known.add(entry.id);
   }
+  for(let offset=0;offset<accepted.length;offset+=400){
+    const batch=writeBatch(db);
+    for(const entry of accepted.slice(offset,offset+400))batch.set(doc(db,'entries',entry.id),entry);
+    await batch.commit();
+  }
+  const added=accepted.length;
   return {added,skipped,entries:await listEntries()};
 }
 
